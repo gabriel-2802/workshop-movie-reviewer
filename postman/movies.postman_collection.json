@@ -156,6 +156,31 @@
           }
         },
         {
+          "name": "Create movie 400 (blank title)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/movies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "movies"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"   \"\n}"
+            }
+          }
+        },
+        {
           "name": "Replace movie 200",
           "request": {
             "method": "PUT",
@@ -256,6 +281,32 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"genre\": \"Action\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Patch movie 400 (empty title)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/movies/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "movies",
+                "1"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\"\n}"
             }
           }
         },
@@ -420,6 +471,27 @@
               ]
             }
           }
+        },
+        {
+          "name": "Survives restart (movies still listed)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/movies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "movies"
+              ]
+            }
+          }
         }
       ]
     },
@@ -512,7 +584,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"carol\",\n  \"email\": \"carol@example.com\",\n  \"password\": \"secret\"\n}"
+              "raw": "{\n  \"username\": \"carol\",\n  \"email\": \"carol@example.com\",\n  \"password\": \"secret123\"\n}"
             }
           }
         },
@@ -542,6 +614,56 @@
           }
         },
         {
+          "name": "Create user 400 (bad email)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"dave\",\n  \"email\": \"not-an-email\",\n  \"password\": \"secret123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create user 400 (short password)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"dave\",\n  \"email\": \"dave@example.com\",\n  \"password\": \"short\"\n}"
+            }
+          }
+        },
+        {
           "name": "Replace user 200",
           "request": {
             "method": "PUT",
@@ -563,7 +685,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"carol\",\n  \"email\": \"carol@example.com\",\n  \"password\": \"secret\"\n}"
+              "raw": "{\n  \"username\": \"carol\",\n  \"email\": \"carol@example.com\",\n  \"password\": \"secret123\"\n}"
             }
           }
         },
@@ -615,7 +737,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"carol\",\n  \"email\": \"carol@example.com\",\n  \"password\": \"secret\"\n}"
+              "raw": "{\n  \"username\": \"carol\",\n  \"email\": \"carol@example.com\",\n  \"password\": \"secret123\"\n}"
             }
           }
         },
@@ -667,7 +789,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"a@b\"\n}"
+              "raw": "{\n  \"email\": \"a@example.com\"\n}"
             }
           }
         },
