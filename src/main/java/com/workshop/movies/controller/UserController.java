@@ -82,8 +82,7 @@ public class UserController {
     }
 
     private boolean isValid(UserRequest request) {
-        return Objects.nonNull(request)
-                && Objects.nonNull(request.username())
+        return Objects.nonNull(request.username())
                 && Objects.nonNull(request.email())
                 && Objects.nonNull(request.password());
     }

@@ -67,7 +67,7 @@ public class ReviewController {
 
     @PatchMapping("/{id}")
     public ResponseEntity<ReviewResponse> update(@PathVariable Long id, @RequestBody ReviewUpdateRequest request) {
-        if (Objects.nonNull(request.grade()) && !isGradeInRange(request.grade())) {
+        if (!isGradeInRange(request.grade())) {
             return ResponseEntity.badRequest().build();
         }
         return reviewService.update(id, request)
@@ -82,21 +82,20 @@ public class ReviewController {
                 : ResponseEntity.notFound().build();
     }
 
+    /** A missing grade passes (PATCH); required-ness is checked separately. */
     private boolean isGradeInRange(Integer grade) {
-        return grade >= 1 && grade <= 10;
+        return Objects.isNull(grade) || (grade >= 1 && grade <= 10);
     }
 
     private boolean isValid(ReviewRequest request) {
-        return Objects.nonNull(request)
-                && Objects.nonNull(request.movieId())
+        return Objects.nonNull(request.movieId())
                 && Objects.nonNull(request.userId())
                 && Objects.nonNull(request.grade())
                 && isGradeInRange(request.grade());
     }
 
     private boolean isValid(ReviewUpdateRequest request) {
-        return Objects.nonNull(request)
-                && Objects.nonNull(request.grade())
+        return Objects.nonNull(request.grade())
                 && isGradeInRange(request.grade());
     }
 }

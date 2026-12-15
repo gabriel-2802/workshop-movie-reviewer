@@ -85,14 +85,12 @@ public class MovieController {
 
     @GetMapping("/{id}/average-grade")
     public ResponseEntity<AverageGradeResponse> getAverageGrade(@PathVariable Long id) {
-        if (!movieService.exists(id)) {
-            return ResponseEntity.notFound().build();
-        }
-        Double average = movieService.averageGrade(id).orElse(null);
-        return ResponseEntity.ok(new AverageGradeResponse(id, average));
+        return movieService.averageGrade(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     private boolean isValid(MovieRequest request) {
-        return Objects.nonNull(request) && Objects.nonNull(request.title());
+        return Objects.nonNull(request.title());
     }
 }

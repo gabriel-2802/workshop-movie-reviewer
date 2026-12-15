@@ -1,11 +1,13 @@
 package com.workshop.movies.service;
 
+import com.workshop.movies.dto.movie.AverageGradeResponse;
 import com.workshop.movies.dto.movie.MovieRequest;
 import com.workshop.movies.dto.movie.MovieResponse;
 import com.workshop.movies.dto.review.ReviewResponse;
 import com.workshop.movies.mapper.MovieMapper;
 import com.workshop.movies.mapper.ReviewMapper;
 import com.workshop.movies.model.Movie;
+import com.workshop.movies.model.Review;
 import com.workshop.movies.repository.MovieRepository;
 import com.workshop.movies.repository.ReviewRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,10 +29,10 @@ public class MovieService {
 
     public List<MovieResponse> findAll(String title) {
         log.debug("Listing movies, title filter={}", title);
+        String needle = Objects.isNull(title) ? null : title.toLowerCase();
         return movieRepository.findAll().stream()
-                .filter(m -> Objects.isNull(title)
-                        || (Objects.nonNull(m.getTitle())
-                        && m.getTitle().toLowerCase().contains(title.toLowerCase())))
+                .filter(m -> Objects.isNull(needle)
+                        || (Objects.nonNull(m.getTitle()) && m.getTitle().toLowerCase().contains(needle)))
                 .map(movieMapper::toResponse)
                 .toList();
     }
@@ -76,16 +78,17 @@ public class MovieService {
         return Optional.of(reviewRepository.findByMovieId(id).stream().map(reviewMapper::toResponse).toList());
     }
 
-    /** Empty if there are no reviews. Caller checks the movie exists first. */
-    public Optional<Double> averageGrade(Long movieId) {
-        var average = reviewRepository.findByMovieId(movieId).stream()
-                .filter(r -> Objects.nonNull(r.getGrade()))
-                .mapToInt(r -> r.getGrade())
-                .average();
-        return average.isPresent() ? Optional.of(average.getAsDouble()) : Optional.empty();
-    }
-
-    public boolean exists(Long id) {
-        return movieRepository.existsById(id);
+    /** Empty if the movie doesn't exist; averageGrade is null if it has no reviews. */
+    public Optional<AverageGradeResponse> averageGrade(Long movieId) {
+        if (!movieRepository.existsById(movieId)) {
+            return Optional.empty();
+        }
+        Double average = reviewRepository.findByMovieId(movieId).stream()
+                .map(Review::getGrade)
+                .filter(Objects::nonNull)
+                .mapToInt(Integer::intValue)
+                .average()
+                .stream().boxed().findFirst().orElse(null);
+        return Optional.of(new AverageGradeResponse(movieId, average));
     }
 }
