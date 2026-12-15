@@ -2,7 +2,6 @@ package com.workshop.movies.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
-import org.slf4j.MDC;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -21,8 +20,6 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import java.net.URI;
-import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -41,7 +38,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             errors.putIfAbsent(fieldError.getField(), fieldError.getDefaultMessage());
         }
         log.debug("Validation failed: {}", errors);
-        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Validation failed", request);
+        ProblemDetail problem = ProblemDetails.of(HttpStatus.BAD_REQUEST, "Validation failed",
+                ((ServletWebRequest) request).getRequest().getRequestURI());
         problem.setProperty("errors", errors);
         return ResponseEntity.badRequest().headers(headers).body(problem);
     }
@@ -84,7 +82,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         log.warn("403 {} {} for user={}", request.getMethod(), request.getRequestURI(),
                 Objects.nonNull(auth) ? auth.getName() : "anonymous");
-        return respond(HttpStatus.FORBIDDEN, "You do not have permission to perform this action", request);
+        return respond(HttpStatus.FORBIDDEN, ProblemDetails.FORBIDDEN_DETAIL, request);
     }
 
     @ExceptionHandler(Exception.class)
@@ -99,29 +97,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                                                              HttpStatusCode statusCode, WebRequest request) {
         ResponseEntity<Object> response = super.handleExceptionInternal(ex, body, headers, statusCode, request);
         if (Objects.nonNull(response) && response.getBody() instanceof ProblemDetail problem) {
-            decorate(problem, ((ServletWebRequest) request).getRequest().getRequestURI());
+            ProblemDetails.decorate(problem, ((ServletWebRequest) request).getRequest().getRequestURI());
         }
         return response;
     }
 
     private ResponseEntity<ProblemDetail> respond(HttpStatus status, String detail, HttpServletRequest request) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
-        decorate(problem, request.getRequestURI());
-        return ResponseEntity.status(status).body(problem);
-    }
-
-    private ProblemDetail problem(HttpStatus status, String detail, WebRequest request) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
-        decorate(problem, ((ServletWebRequest) request).getRequest().getRequestURI());
-        return problem;
-    }
-
-    private void decorate(ProblemDetail problem, String uri) {
-        problem.setInstance(URI.create(uri));
-        problem.setProperty("timestamp", Instant.now());
-        String requestId = MDC.get("requestId");
-        if (Objects.nonNull(requestId)) {
-            problem.setProperty("requestId", requestId);
-        }
+        return ResponseEntity.status(status).body(ProblemDetails.of(status, detail, request.getRequestURI()));
     }
 }

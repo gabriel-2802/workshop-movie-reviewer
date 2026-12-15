@@ -19,7 +19,8 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class TokenService {
-    private static final String ROLE_PREFIX = "ROLE_";
+    static final String ROLE_PREFIX = "ROLE_";
+    static final String ROLES_CLAIM = "roles";
 
     private final JwtEncoder jwtEncoder;
     private final JwtProperties properties;
@@ -37,7 +38,7 @@ public class TokenService {
                 .subject(authentication.getName())
                 .issuedAt(now)
                 .expiresAt(now.plus(properties.expiration()))
-                .claim("roles", roles)
+                .claim(ROLES_CLAIM, roles)
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();   // otherwise Nimbus looks for an RSA key
         String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

@@ -1,10 +1,10 @@
 package com.workshop.movies.security;
 
+import com.workshop.movies.exception.ProblemDetails;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -19,8 +19,6 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
-import java.net.URI;
-import java.time.Instant;
 import java.util.Objects;
 
 /**
@@ -48,18 +46,12 @@ public class ProblemDetailsSecurityHandlers implements AuthenticationEntryPoint,
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         log.warn("403 {} {} for user={}", request.getMethod(), request.getRequestURI(),
                 Objects.nonNull(auth) ? auth.getName() : "anonymous");
-        write(request, response, HttpStatus.FORBIDDEN, "You do not have permission to perform this action");
+        write(request, response, HttpStatus.FORBIDDEN, ProblemDetails.FORBIDDEN_DETAIL);
     }
 
     private void write(HttpServletRequest request, HttpServletResponse response, HttpStatus status,
                        String detail) throws IOException {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
-        problem.setInstance(URI.create(request.getRequestURI()));
-        problem.setProperty("timestamp", Instant.now());
-        String requestId = MDC.get("requestId");
-        if (Objects.nonNull(requestId)) {
-            problem.setProperty("requestId", requestId);
-        }
+        ProblemDetail problem = ProblemDetails.of(status, detail, request.getRequestURI());
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");

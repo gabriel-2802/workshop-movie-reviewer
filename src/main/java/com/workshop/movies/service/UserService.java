@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Predicate;
 
 @Slf4j
 @Service
@@ -91,15 +92,17 @@ public class UserService {
     }
 
     /** Username/email may be null (PATCH); a value unchanged for {@code current} is fine. */
-    private void requireFree(String username, String email, User current) {
-        if (Objects.nonNull(username) && (Objects.isNull(current) || !username.equals(current.getUsername()))
-                && userRepository.existsByUsername(username)) {
+    public void requireFree(String username, String email, User current) {
+        if (isTaken(username, Objects.isNull(current) ? null : current.getUsername(), userRepository::existsByUsername)) {
             throw new ConflictException("Username already taken");
         }
-        if (Objects.nonNull(email) && (Objects.isNull(current) || !email.equals(current.getEmail()))
-                && userRepository.existsByEmail(email)) {
+        if (isTaken(email, Objects.isNull(current) ? null : current.getEmail(), userRepository::existsByEmail)) {
             throw new ConflictException("Email already registered");
         }
+    }
+
+    private boolean isTaken(String value, String currentValue, Predicate<String> exists) {
+        return Objects.nonNull(value) && !value.equals(currentValue) && exists.test(value);
     }
 
     private User getUserOrThrow(Long id) {
