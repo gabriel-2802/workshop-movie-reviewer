@@ -1,12 +1,28 @@
 server:
   port: 8080
+  error:
+    include-message: always
+    include-binding-errors: always   # shows which field failed @Valid in the 400 body
 
 spring:
   application:
     name: movies
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/movies}
+    username: ${DB_USERNAME:movies}
+    password: ${DB_PASSWORD:movies}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
   jackson:
     default-property-inclusion: non_null
 
 logging:
   level:
     com.workshop.movies: DEBUG
+    org.hibernate.SQL: DEBUG          # prints every SQL statement (lazy loading, cascades)
+    # org.hibernate.orm.jdbc.bind: TRACE   # uncomment to also see bound parameter values
