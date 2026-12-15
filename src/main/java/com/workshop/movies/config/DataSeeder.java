@@ -8,10 +8,9 @@ import com.workshop.movies.repository.ReviewRepository;
 import com.workshop.movies.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
-
+import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Component
