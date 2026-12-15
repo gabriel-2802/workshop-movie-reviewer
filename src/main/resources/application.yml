@@ -1,0 +1,12 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: movies
+  jackson:
+    default-property-inclusion: non_null
+
+logging:
+  level:
+    com.workshop.movies: DEBUG
