@@ -1,6 +1,7 @@
 package com.workshop.movies.service;
 
 import com.workshop.movies.dto.review.ReviewResponse;
+import com.workshop.movies.dto.user.UserPatchRequest;
 import com.workshop.movies.dto.user.UserRequest;
 import com.workshop.movies.dto.user.UserResponse;
 import com.workshop.movies.mapper.ReviewMapper;
@@ -51,7 +52,7 @@ public class UserService {
     }
 
     @Transactional
-    public Optional<UserResponse> update(Long id, UserRequest request) {
+    public Optional<UserResponse> update(Long id, UserPatchRequest request) {
         return userRepository.findById(id).map(user -> {
             userMapper.updatePartial(user, request);
             return userMapper.toResponse(userRepository.save(user));

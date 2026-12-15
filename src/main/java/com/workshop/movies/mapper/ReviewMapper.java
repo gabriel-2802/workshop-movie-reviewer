@@ -1,5 +1,6 @@
 package com.workshop.movies.mapper;
 
+import com.workshop.movies.dto.review.ReviewPatchRequest;
 import com.workshop.movies.dto.review.ReviewRequest;
 import com.workshop.movies.dto.review.ReviewResponse;
 import com.workshop.movies.dto.review.ReviewUpdateRequest;
@@ -32,7 +33,7 @@ public class ReviewMapper {
         review.setComment(request.comment());
     }
 
-    public void updatePartial(Review review, ReviewUpdateRequest request) {
+    public void updatePartial(Review review, ReviewPatchRequest request) {
         if (Objects.nonNull(request.grade())) review.setGrade(request.grade());
         if (Objects.nonNull(request.comment())) review.setComment(request.comment());
     }

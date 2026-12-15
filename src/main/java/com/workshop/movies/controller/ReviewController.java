@@ -1,10 +1,12 @@
 package com.workshop.movies.controller;
 
+import com.workshop.movies.dto.review.ReviewPatchRequest;
 import com.workshop.movies.dto.review.ReviewRequest;
 import com.workshop.movies.dto.review.ReviewResponse;
 import com.workshop.movies.dto.review.ReviewUpdateRequest;
 import com.workshop.movies.service.ReviewService;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,10 +44,7 @@ public class ReviewController {
     }
 
     @PostMapping
-    public ResponseEntity<ReviewResponse> create(@RequestBody ReviewRequest request) {
-        if (!isValid(request)) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<ReviewResponse> create(@Valid @RequestBody ReviewRequest request) {
         return reviewService.create(request)
                 .map(created -> {
                     URI location = ServletUriComponentsBuilder.fromCurrentRequest()
@@ -56,20 +55,14 @@ public class ReviewController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ReviewResponse> replace(@PathVariable Long id, @RequestBody ReviewUpdateRequest request) {
-        if (!isValid(request)) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<ReviewResponse> replace(@PathVariable Long id, @Valid @RequestBody ReviewUpdateRequest request) {
         return reviewService.replace(id, request)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<ReviewResponse> update(@PathVariable Long id, @RequestBody ReviewUpdateRequest request) {
-        if (!isGradeInRange(request.grade())) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<ReviewResponse> update(@PathVariable Long id, @Valid @RequestBody ReviewPatchRequest request) {
         return reviewService.update(id, request)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -80,22 +73,5 @@ public class ReviewController {
         return reviewService.delete(id)
                 ? ResponseEntity.noContent().build()
                 : ResponseEntity.notFound().build();
-    }
-
-    /** A missing grade passes (PATCH); required-ness is checked separately. */
-    private boolean isGradeInRange(Integer grade) {
-        return Objects.isNull(grade) || (grade >= 1 && grade <= 10);
-    }
-
-    private boolean isValid(ReviewRequest request) {
-        return Objects.nonNull(request.movieId())
-                && Objects.nonNull(request.userId())
-                && Objects.nonNull(request.grade())
-                && isGradeInRange(request.grade());
-    }
-
-    private boolean isValid(ReviewUpdateRequest request) {
-        return Objects.nonNull(request.grade())
-                && isGradeInRange(request.grade());
     }
 }

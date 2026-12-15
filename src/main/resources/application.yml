@@ -1,12 +1,13 @@
 server:
   port: 8080
-  error:
-    include-message: always
-    include-binding-errors: always   # shows which field failed @Valid in the 400 body
 
 spring:
   application:
     name: movies
+  web:
+    error:
+      include-message: always
+      include-binding-errors: always   # shows which field failed @Valid in the 400 body
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/movies}
     username: ${DB_USERNAME:movies}

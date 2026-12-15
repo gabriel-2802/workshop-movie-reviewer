@@ -1,5 +1,6 @@
 package com.workshop.movies.service;
 
+import com.workshop.movies.dto.review.ReviewPatchRequest;
 import com.workshop.movies.dto.review.ReviewRequest;
 import com.workshop.movies.dto.review.ReviewResponse;
 import com.workshop.movies.dto.review.ReviewUpdateRequest;
@@ -69,7 +70,7 @@ public class ReviewService {
     }
 
     @Transactional
-    public Optional<ReviewResponse> update(Long id, ReviewUpdateRequest request) {
+    public Optional<ReviewResponse> update(Long id, ReviewPatchRequest request) {
         return reviewRepository.findById(id).map(review -> {
             reviewMapper.updatePartial(review, request);
             return reviewMapper.toResponse(reviewRepository.save(review));

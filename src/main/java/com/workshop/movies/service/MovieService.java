@@ -1,6 +1,7 @@
 package com.workshop.movies.service;
 
 import com.workshop.movies.dto.movie.AverageGradeResponse;
+import com.workshop.movies.dto.movie.MoviePatchRequest;
 import com.workshop.movies.dto.movie.MovieRequest;
 import com.workshop.movies.dto.movie.MovieResponse;
 import com.workshop.movies.dto.review.ReviewResponse;
@@ -58,7 +59,7 @@ public class MovieService {
     }
 
     @Transactional
-    public Optional<MovieResponse> update(Long id, MovieRequest request) {
+    public Optional<MovieResponse> update(Long id, MoviePatchRequest request) {
         return movieRepository.findById(id).map(movie -> {
             movieMapper.updatePartial(movie, request);
             return movieMapper.toResponse(movieRepository.save(movie));

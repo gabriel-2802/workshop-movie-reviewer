@@ -1,5 +1,6 @@
 package com.workshop.movies.mapper;
 
+import com.workshop.movies.dto.user.UserPatchRequest;
 import com.workshop.movies.dto.user.UserRequest;
 import com.workshop.movies.dto.user.UserResponse;
 import com.workshop.movies.model.User;
@@ -28,7 +29,7 @@ public class UserMapper {
         user.setPassword(request.password());
     }
 
-    public void updatePartial(User user, UserRequest request) {
+    public void updatePartial(User user, UserPatchRequest request) {
         if (Objects.nonNull(request.username())) user.setUsername(request.username());
         if (Objects.nonNull(request.email())) user.setEmail(request.email());
         if (Objects.nonNull(request.password())) user.setPassword(request.password());

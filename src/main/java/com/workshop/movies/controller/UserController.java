@@ -1,10 +1,12 @@
 package com.workshop.movies.controller;
 
 import com.workshop.movies.dto.review.ReviewResponse;
+import com.workshop.movies.dto.user.UserPatchRequest;
 import com.workshop.movies.dto.user.UserRequest;
 import com.workshop.movies.dto.user.UserResponse;
 import com.workshop.movies.service.UserService;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,10 +42,7 @@ public class UserController {
     }
 
     @PostMapping
-    public ResponseEntity<UserResponse> create(@RequestBody UserRequest request) {
-        if (!isValid(request)) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<UserResponse> create(@Valid @RequestBody UserRequest request) {
         UserResponse created = userService.create(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(created.id()).toUri();
@@ -51,17 +50,14 @@ public class UserController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<UserResponse> replace(@PathVariable Long id, @RequestBody UserRequest request) {
-        if (!isValid(request)) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<UserResponse> replace(@PathVariable Long id, @Valid @RequestBody UserRequest request) {
         return userService.replace(id, request)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<UserResponse> update(@PathVariable Long id, @RequestBody UserRequest request) {
+    public ResponseEntity<UserResponse> update(@PathVariable Long id, @Valid @RequestBody UserPatchRequest request) {
         return userService.update(id, request)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -79,11 +75,5 @@ public class UserController {
         return userService.findReviews(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
-    }
-
-    private boolean isValid(UserRequest request) {
-        return Objects.nonNull(request.username())
-                && Objects.nonNull(request.email())
-                && Objects.nonNull(request.password());
     }
 }

@@ -1,5 +1,6 @@
 package com.workshop.movies.mapper;
 
+import com.workshop.movies.dto.movie.MoviePatchRequest;
 import com.workshop.movies.dto.movie.MovieRequest;
 import com.workshop.movies.dto.movie.MovieResponse;
 import com.workshop.movies.model.Movie;
@@ -35,7 +36,7 @@ public class MovieMapper {
     }
 
     /** PATCH: a missing field means "leave unchanged". */
-    public void updatePartial(Movie movie, MovieRequest request) {
+    public void updatePartial(Movie movie, MoviePatchRequest request) {
         if (Objects.nonNull(request.title())) movie.setTitle(request.title());
         if (Objects.nonNull(request.director())) movie.setDirector(request.director());
         if (Objects.nonNull(request.releaseYear())) movie.setReleaseYear(request.releaseYear());

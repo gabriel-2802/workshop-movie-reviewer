@@ -1,11 +1,13 @@
 package com.workshop.movies.controller;
 
 import com.workshop.movies.dto.movie.AverageGradeResponse;
+import com.workshop.movies.dto.movie.MoviePatchRequest;
 import com.workshop.movies.dto.movie.MovieRequest;
 import com.workshop.movies.dto.movie.MovieResponse;
 import com.workshop.movies.dto.review.ReviewResponse;
 import com.workshop.movies.service.MovieService;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,10 +44,7 @@ public class MovieController {
     }
 
     @PostMapping
-    public ResponseEntity<MovieResponse> create(@RequestBody MovieRequest request) {
-        if (!isValid(request)) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<MovieResponse> create(@Valid @RequestBody MovieRequest request) {
         MovieResponse created = movieService.create(request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(created.id()).toUri();
@@ -53,17 +52,14 @@ public class MovieController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<MovieResponse> replace(@PathVariable Long id, @RequestBody MovieRequest request) {
-        if (!isValid(request)) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<MovieResponse> replace(@PathVariable Long id, @Valid @RequestBody MovieRequest request) {
         return movieService.replace(id, request)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<MovieResponse> update(@PathVariable Long id, @RequestBody MovieRequest request) {
+    public ResponseEntity<MovieResponse> update(@PathVariable Long id, @Valid @RequestBody MoviePatchRequest request) {
         return movieService.update(id, request)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -88,9 +84,5 @@ public class MovieController {
         return movieService.averageGrade(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
-    }
-
-    private boolean isValid(MovieRequest request) {
-        return Objects.nonNull(request.title());
     }
 }
