@@ -14,7 +14,7 @@ public class UserMapper {
         return new UserResponse(user.getId(), user.getUsername(), user.getEmail(), user.getCreatedAt());
     }
 
-    public User toModel(UserRequest request) {
+    public User toEntity(UserRequest request) {
         return User.builder()
                 .username(request.username())
                 .email(request.email())

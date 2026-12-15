@@ -7,11 +7,11 @@ import com.workshop.movies.dto.review.ReviewResponse;
 import com.workshop.movies.mapper.MovieMapper;
 import com.workshop.movies.mapper.ReviewMapper;
 import com.workshop.movies.model.Movie;
-import com.workshop.movies.model.Review;
 import com.workshop.movies.repository.MovieRepository;
 import com.workshop.movies.repository.ReviewRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -21,6 +21,7 @@ import java.util.Optional;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class MovieService {
     private final MovieRepository movieRepository;
     private final ReviewRepository reviewRepository;
@@ -29,10 +30,10 @@ public class MovieService {
 
     public List<MovieResponse> findAll(String title) {
         log.debug("Listing movies, title filter={}", title);
-        String needle = Objects.isNull(title) ? null : title.toLowerCase();
-        return movieRepository.findAll().stream()
-                .filter(m -> Objects.isNull(needle)
-                        || (Objects.nonNull(m.getTitle()) && m.getTitle().toLowerCase().contains(needle)))
+        List<Movie> movies = Objects.isNull(title)
+                ? movieRepository.findAll()
+                : movieRepository.findByTitleContainingIgnoreCase(title);
+        return movies.stream()
                 .map(movieMapper::toResponse)
                 .toList();
     }
@@ -41,12 +42,14 @@ public class MovieService {
         return movieRepository.findById(id).map(movieMapper::toResponse);
     }
 
+    @Transactional
     public MovieResponse create(MovieRequest request) {
-        Movie saved = movieRepository.save(movieMapper.toModel(request));
+        Movie saved = movieRepository.save(movieMapper.toEntity(request));
         log.debug("Created movie {}", saved.getId());
         return movieMapper.toResponse(saved);
     }
 
+    @Transactional
     public Optional<MovieResponse> replace(Long id, MovieRequest request) {
         return movieRepository.findById(id).map(movie -> {
             movieMapper.updateAll(movie, request);
@@ -54,6 +57,7 @@ public class MovieService {
         });
     }
 
+    @Transactional
     public Optional<MovieResponse> update(Long id, MovieRequest request) {
         return movieRepository.findById(id).map(movie -> {
             movieMapper.updatePartial(movie, request);
@@ -61,11 +65,11 @@ public class MovieService {
         });
     }
 
+    @Transactional
     public boolean delete(Long id) {
         if (!movieRepository.existsById(id)) {
             return false;
         }
-        reviewRepository.deleteByMovieId(id);
         movieRepository.deleteById(id);
         log.debug("Deleted movie {} and its reviews", id);
         return true;
@@ -83,12 +87,7 @@ public class MovieService {
         if (!movieRepository.existsById(movieId)) {
             return Optional.empty();
         }
-        Double average = reviewRepository.findByMovieId(movieId).stream()
-                .map(Review::getGrade)
-                .filter(Objects::nonNull)
-                .mapToInt(Integer::intValue)
-                .average()
-                .stream().boxed().findFirst().orElse(null);
+        Double average = reviewRepository.findAverageGradeByMovieId(movieId);
         return Optional.of(new AverageGradeResponse(movieId, average));
     }
 }

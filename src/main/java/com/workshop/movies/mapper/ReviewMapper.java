@@ -3,7 +3,9 @@ package com.workshop.movies.mapper;
 import com.workshop.movies.dto.review.ReviewRequest;
 import com.workshop.movies.dto.review.ReviewResponse;
 import com.workshop.movies.dto.review.ReviewUpdateRequest;
+import com.workshop.movies.model.Movie;
 import com.workshop.movies.model.Review;
+import com.workshop.movies.model.User;
 import org.springframework.stereotype.Component;
 
 import java.util.Objects;
@@ -12,14 +14,14 @@ import java.util.Objects;
 public class ReviewMapper {
 
     public ReviewResponse toResponse(Review review) {
-        return new ReviewResponse(review.getId(), review.getMovieId(), review.getUserId(),
+        return new ReviewResponse(review.getId(), review.getMovie().getId(), review.getUser().getId(),
                 review.getGrade(), review.getComment(), review.getCreatedAt());
     }
 
-    public Review toModel(ReviewRequest request) {
+    public Review toEntity(ReviewRequest request, Movie movie, User user) {
         return Review.builder()
-                .movieId(request.movieId())
-                .userId(request.userId())
+                .movie(movie)
+                .user(user)
                 .grade(request.grade())
                 .comment(request.comment())
                 .build();

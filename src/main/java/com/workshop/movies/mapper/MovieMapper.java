@@ -15,7 +15,7 @@ public class MovieMapper {
                 movie.getReleaseYear(), movie.getGenre(), movie.getDescription());
     }
 
-    public Movie toModel(MovieRequest request) {
+    public Movie toEntity(MovieRequest request) {
         return Movie.builder()
                 .title(request.title())
                 .director(request.director())

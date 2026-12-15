@@ -8,10 +8,10 @@ import com.workshop.movies.repository.ReviewRepository;
 import com.workshop.movies.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
 
 @Slf4j
 @Component
@@ -22,7 +22,12 @@ public class DataSeeder implements CommandLineRunner {
     private final ReviewRepository reviewRepository;
 
     @Override
+    @Transactional
     public void run(String... args) {
+        if (movieRepository.count() > 0) {
+            log.debug("Database already seeded, skipping");
+            return;
+        }
         Movie matrix = movie("The Matrix", "Lana and Lilly Wachowski", 1999, "Sci-Fi", "A hacker discovers reality is a simulation.");
         Movie inception = movie("Inception", "Christopher Nolan", 2010, "Sci-Fi", "Thieves enter dreams to plant an idea.");
         Movie godfather = movie("The Godfather", "Francis Ford Coppola", 1972, "Crime", "A mafia dynasty changes hands.");
@@ -46,11 +51,11 @@ public class DataSeeder implements CommandLineRunner {
 
     private User user(String username, String email, String password) {
         return userRepository.save(User.builder().username(username).email(email)
-                .password(password).createdAt(LocalDateTime.now()).build());
+                .password(password).build());
     }
 
     private void review(Movie movie, User user, int grade, String comment) {
-        reviewRepository.save(Review.builder().movieId(movie.getId()).userId(user.getId())
-                .grade(grade).comment(comment).createdAt(LocalDateTime.now()).build());
+        reviewRepository.save(Review.builder().movie(movie).user(user)
+                .grade(grade).comment(comment).build());
     }
 }

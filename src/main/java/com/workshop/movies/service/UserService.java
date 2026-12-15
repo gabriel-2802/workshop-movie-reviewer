@@ -10,15 +10,16 @@ import com.workshop.movies.repository.ReviewRepository;
 import com.workshop.movies.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class UserService {
     private final UserRepository userRepository;
     private final ReviewRepository reviewRepository;
@@ -33,14 +34,15 @@ public class UserService {
         return userRepository.findById(id).map(userMapper::toResponse);
     }
 
+    @Transactional
     public UserResponse create(UserRequest request) {
-        User user = userMapper.toModel(request);
-        user.setCreatedAt(LocalDateTime.now());
+        User user = userMapper.toEntity(request);
         User saved = userRepository.save(user);
         log.debug("Created user {}", saved.getId());
         return userMapper.toResponse(saved);
     }
 
+    @Transactional
     public Optional<UserResponse> replace(Long id, UserRequest request) {
         return userRepository.findById(id).map(user -> {
             userMapper.updateAll(user, request);
@@ -48,6 +50,7 @@ public class UserService {
         });
     }
 
+    @Transactional
     public Optional<UserResponse> update(Long id, UserRequest request) {
         return userRepository.findById(id).map(user -> {
             userMapper.updatePartial(user, request);
@@ -55,11 +58,11 @@ public class UserService {
         });
     }
 
+    @Transactional
     public boolean delete(Long id) {
         if (!userRepository.existsById(id)) {
             return false;
         }
-        reviewRepository.deleteByUserId(id);
         userRepository.deleteById(id);
         log.debug("Deleted user {} and their reviews", id);
         return true;
