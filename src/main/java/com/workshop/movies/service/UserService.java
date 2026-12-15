@@ -4,18 +4,22 @@ import com.workshop.movies.dto.review.ReviewResponse;
 import com.workshop.movies.dto.user.UserPatchRequest;
 import com.workshop.movies.dto.user.UserRequest;
 import com.workshop.movies.dto.user.UserResponse;
+import com.workshop.movies.exception.ConflictException;
+import com.workshop.movies.exception.ResourceNotFoundException;
 import com.workshop.movies.mapper.ReviewMapper;
 import com.workshop.movies.mapper.UserMapper;
+import com.workshop.movies.model.Role;
 import com.workshop.movies.model.User;
 import com.workshop.movies.repository.ReviewRepository;
 import com.workshop.movies.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -26,53 +30,79 @@ public class UserService {
     private final ReviewRepository reviewRepository;
     private final UserMapper userMapper;
     private final ReviewMapper reviewMapper;
+    private final PasswordEncoder passwordEncoder;
 
     public List<UserResponse> findAll() {
         return userRepository.findAll().stream().map(userMapper::toResponse).toList();
     }
 
-    public Optional<UserResponse> findById(Long id) {
-        return userRepository.findById(id).map(userMapper::toResponse);
+    public UserResponse findById(Long id) {
+        return userMapper.toResponse(getUserOrThrow(id));
     }
 
     @Transactional
     public UserResponse create(UserRequest request) {
+        requireFree(request.username(), request.email(), null);
         User user = userMapper.toEntity(request);
+        user.setPassword(passwordEncoder.encode(request.password()));
         User saved = userRepository.save(user);
-        log.debug("Created user {}", saved.getId());
+        log.info("Created user id={} username={}", saved.getId(), saved.getUsername());
         return userMapper.toResponse(saved);
     }
 
     @Transactional
-    public Optional<UserResponse> replace(Long id, UserRequest request) {
-        return userRepository.findById(id).map(user -> {
-            userMapper.updateAll(user, request);
-            return userMapper.toResponse(userRepository.save(user));
-        });
+    public UserResponse replace(Long id, UserRequest request) {
+        User user = getUserOrThrow(id);
+        requireFree(request.username(), request.email(), user);
+        userMapper.updateAll(user, request);
+        user.setPassword(passwordEncoder.encode(request.password()));
+        User saved = userRepository.save(user);
+        log.info("Replaced user id={}", id);
+        return userMapper.toResponse(saved);
     }
 
     @Transactional
-    public Optional<UserResponse> update(Long id, UserPatchRequest request) {
-        return userRepository.findById(id).map(user -> {
-            userMapper.updatePartial(user, request);
-            return userMapper.toResponse(userRepository.save(user));
-        });
-    }
-
-    @Transactional
-    public boolean delete(Long id) {
-        if (!userRepository.existsById(id)) {
-            return false;
+    public UserResponse update(Long id, UserPatchRequest request) {
+        User user = getUserOrThrow(id);
+        requireFree(request.username(), request.email(), user);
+        Role oldRole = user.getRole();
+        userMapper.updatePartial(user, request);
+        if (Objects.nonNull(request.password())) {
+            user.setPassword(passwordEncoder.encode(request.password()));
         }
+        User saved = userRepository.save(user);
+        log.info("Updated user id={}", id);
+        if (!Objects.equals(oldRole, saved.getRole())) {
+            log.info("Changed role of user id={} to {}", id, saved.getRole());
+        }
+        return userMapper.toResponse(saved);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        getUserOrThrow(id);
         userRepository.deleteById(id);
-        log.debug("Deleted user {} and their reviews", id);
-        return true;
+        log.info("Deleted user id={} (cascade reviews)", id);
     }
 
-    public Optional<List<ReviewResponse>> findReviews(Long id) {
-        if (!userRepository.existsById(id)) {
-            return Optional.empty();
+    public List<ReviewResponse> findReviews(Long id) {
+        getUserOrThrow(id);
+        return reviewRepository.findByUserId(id).stream().map(reviewMapper::toResponse).toList();
+    }
+
+    /** Username/email may be null (PATCH); a value unchanged for {@code current} is fine. */
+    private void requireFree(String username, String email, User current) {
+        if (Objects.nonNull(username) && (Objects.isNull(current) || !username.equals(current.getUsername()))
+                && userRepository.existsByUsername(username)) {
+            throw new ConflictException("Username already taken");
         }
-        return Optional.of(reviewRepository.findByUserId(id).stream().map(reviewMapper::toResponse).toList());
+        if (Objects.nonNull(email) && (Objects.isNull(current) || !email.equals(current.getEmail()))
+                && userRepository.existsByEmail(email)) {
+            throw new ConflictException("Email already registered");
+        }
+    }
+
+    private User getUserOrThrow(Long id) {
+        return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("User", id));
     }
 }

@@ -6,3 +6,8 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+app:
+  jwt:
+    secret: test-only-secret-0123456789-abcdefghijklmnop
+    issuer: movies-api
+    expiration: 1h

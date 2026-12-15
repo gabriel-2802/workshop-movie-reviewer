@@ -6,6 +6,10 @@ import com.workshop.movies.dto.movie.MovieRequest;
 import com.workshop.movies.dto.movie.MovieResponse;
 import com.workshop.movies.dto.review.ReviewResponse;
 import com.workshop.movies.service.MovieService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -24,24 +28,29 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import java.util.List;
 
+@Tag(name = "Movies")
 @RestController
 @RequestMapping("/movies")
 @RequiredArgsConstructor
 public class MovieController {
     private final MovieService movieService;
 
+    @Operation(summary = "List movies, optionally filtered by title")
     @GetMapping
     public ResponseEntity<List<MovieResponse>> getAll(@RequestParam(required = false) String title) {
         return ResponseEntity.ok(movieService.findAll(title));
     }
 
+    @Operation(summary = "Get a movie")
     @GetMapping("/{id}")
     public ResponseEntity<MovieResponse> getById(@PathVariable Long id) {
-        return movieService.findById(id)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(movieService.findById(id));
     }
 
+    @Operation(summary = "Create a movie (admin)")
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponse(responseCode = "401", description = "Missing or invalid token")
+    @ApiResponse(responseCode = "403", description = "Admin role required")
     @PostMapping
     public ResponseEntity<MovieResponse> create(@Valid @RequestBody MovieRequest request) {
         MovieResponse created = movieService.create(request);
@@ -50,38 +59,43 @@ public class MovieController {
         return ResponseEntity.created(location).body(created);
     }
 
+    @Operation(summary = "Replace a movie (admin)")
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponse(responseCode = "401", description = "Missing or invalid token")
+    @ApiResponse(responseCode = "403", description = "Admin role required")
     @PutMapping("/{id}")
     public ResponseEntity<MovieResponse> replace(@PathVariable Long id, @Valid @RequestBody MovieRequest request) {
-        return movieService.replace(id, request)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(movieService.replace(id, request));
     }
 
+    @Operation(summary = "Partially update a movie (admin)")
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponse(responseCode = "401", description = "Missing or invalid token")
+    @ApiResponse(responseCode = "403", description = "Admin role required")
     @PatchMapping("/{id}")
     public ResponseEntity<MovieResponse> update(@PathVariable Long id, @Valid @RequestBody MoviePatchRequest request) {
-        return movieService.update(id, request)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(movieService.update(id, request));
     }
 
+    @Operation(summary = "Delete a movie and its reviews (admin)")
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponse(responseCode = "401", description = "Missing or invalid token")
+    @ApiResponse(responseCode = "403", description = "Admin role required")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        return movieService.delete(id)
-                ? ResponseEntity.noContent().build()
-                : ResponseEntity.notFound().build();
+        movieService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Reviews of a movie")
     @GetMapping("/{id}/reviews")
     public ResponseEntity<List<ReviewResponse>> getReviews(@PathVariable Long id) {
-        return movieService.findReviews(id)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(movieService.findReviews(id));
     }
 
+    @Operation(summary = "Average grade of a movie")
     @GetMapping("/{id}/average-grade")
     public ResponseEntity<AverageGradeResponse> getAverageGrade(@PathVariable Long id) {
-        return movieService.averageGrade(id)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return ResponseEntity.ok(movieService.averageGrade(id));
     }
 }
