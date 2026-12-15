@@ -1,0 +1,56 @@
+package com.workshop.movies.config;
+
+import com.workshop.movies.model.Movie;
+import com.workshop.movies.model.Review;
+import com.workshop.movies.model.User;
+import com.workshop.movies.repository.MovieRepository;
+import com.workshop.movies.repository.ReviewRepository;
+import com.workshop.movies.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDateTime;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class DataSeeder implements CommandLineRunner {
+    private final MovieRepository movieRepository;
+    private final UserRepository userRepository;
+    private final ReviewRepository reviewRepository;
+
+    @Override
+    public void run(String... args) {
+        Movie matrix = movie("The Matrix", "Lana and Lilly Wachowski", 1999, "Sci-Fi", "A hacker discovers reality is a simulation.");
+        Movie inception = movie("Inception", "Christopher Nolan", 2010, "Sci-Fi", "Thieves enter dreams to plant an idea.");
+        Movie godfather = movie("The Godfather", "Francis Ford Coppola", 1972, "Crime", "A mafia dynasty changes hands.");
+        Movie spirited = movie("Spirited Away", "Hayao Miyazaki", 2001, "Animation", "A girl works in a spirit bathhouse.");
+
+        User alice = user("alice", "alice@example.com", "password1");
+        User bob = user("bob", "bob@example.com", "password2");
+
+        review(matrix, alice, 9, "Mind-bending classic.");
+        review(matrix, bob, 8, "Still holds up.");
+        review(inception, alice, 9, "Great score and visuals.");
+        review(godfather, bob, 10, "A masterpiece.");
+        review(spirited, alice, 10, "Beautiful.");
+        log.debug("Seeded demo data");
+    }
+
+    private Movie movie(String title, String director, int year, String genre, String description) {
+        return movieRepository.save(Movie.builder().title(title).director(director)
+                .releaseYear(year).genre(genre).description(description).build());
+    }
+
+    private User user(String username, String email, String password) {
+        return userRepository.save(User.builder().username(username).email(email)
+                .password(password).createdAt(LocalDateTime.now()).build());
+    }
+
+    private void review(Movie movie, User user, int grade, String comment) {
+        reviewRepository.save(Review.builder().movieId(movie.getId()).userId(user.getId())
+                .grade(grade).comment(comment).createdAt(LocalDateTime.now()).build());
+    }
+}
