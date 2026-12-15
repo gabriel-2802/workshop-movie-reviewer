@@ -4,7 +4,6 @@ import com.workshop.movies.dto.auth.LoginRequest;
 import com.workshop.movies.dto.auth.RegisterRequest;
 import com.workshop.movies.dto.auth.TokenResponse;
 import com.workshop.movies.dto.user.UserResponse;
-import com.workshop.movies.exception.ConflictException;
 import com.workshop.movies.mapper.UserMapper;
 import com.workshop.movies.model.Role;
 import com.workshop.movies.model.User;
@@ -25,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AuthService {
     private final UserRepository userRepository;
+    private final UserService userService;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
@@ -32,12 +32,7 @@ public class AuthService {
 
     @Transactional
     public UserResponse register(RegisterRequest request) {
-        if (userRepository.existsByUsername(request.username())) {
-            throw new ConflictException("Username already taken");
-        }
-        if (userRepository.existsByEmail(request.email())) {
-            throw new ConflictException("Email already registered");
-        }
+        userService.requireFree(request.username(), request.email(), null);
         User user = User.builder()
                 .username(request.username())
                 .email(request.email())
