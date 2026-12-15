@@ -4,6 +4,8 @@ import com.workshop.movies.dto.review.ReviewPatchRequest;
 import com.workshop.movies.dto.review.ReviewRequest;
 import com.workshop.movies.dto.review.ReviewResponse;
 import com.workshop.movies.dto.review.ReviewUpdateRequest;
+import com.workshop.movies.exception.InvalidReferenceException;
+import com.workshop.movies.exception.ResourceNotFoundException;
 import com.workshop.movies.mapper.ReviewMapper;
 import com.workshop.movies.model.Movie;
 import com.workshop.movies.model.Review;
@@ -18,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 @Slf4j
 @Service
@@ -44,45 +45,48 @@ public class ReviewService {
         return reviews.stream().map(reviewMapper::toResponse).toList();
     }
 
-    public Optional<ReviewResponse> findById(Long id) {
-        return reviewRepository.findById(id).map(reviewMapper::toResponse);
+    public ReviewResponse findById(Long id) {
+        return reviewMapper.toResponse(getReviewOrThrow(id));
     }
 
-    /** Empty if the movie or the user doesn't exist. */
+    /** The author is the authenticated user, never taken from the request body. */
     @Transactional
-    public Optional<ReviewResponse> create(ReviewRequest request) {
-        Optional<Movie> movie = movieRepository.findById(request.movieId());
-        Optional<User> user = userRepository.findById(request.userId());
-        if (movie.isEmpty() || user.isEmpty()) {
-            return Optional.empty();
-        }
-        Review saved = reviewRepository.save(reviewMapper.toEntity(request, movie.get(), user.get()));
-        log.debug("Created review {}", saved.getId());
-        return Optional.of(reviewMapper.toResponse(saved));
-    }
-
-    @Transactional
-    public Optional<ReviewResponse> replace(Long id, ReviewUpdateRequest request) {
-        return reviewRepository.findById(id).map(review -> {
-            reviewMapper.updateAll(review, request);
-            return reviewMapper.toResponse(reviewRepository.save(review));
-        });
+    public ReviewResponse create(ReviewRequest request, String username) {
+        Movie movie = movieRepository.findById(request.movieId())
+                .orElseThrow(() -> new InvalidReferenceException("Movie " + request.movieId() + " does not exist"));
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new InvalidReferenceException("User " + username + " does not exist"));
+        Review saved = reviewRepository.save(reviewMapper.toEntity(request, movie, user));
+        log.info("Created review id={} movie={}", saved.getId(), movie.getId());
+        return reviewMapper.toResponse(saved);
     }
 
     @Transactional
-    public Optional<ReviewResponse> update(Long id, ReviewPatchRequest request) {
-        return reviewRepository.findById(id).map(review -> {
-            reviewMapper.updatePartial(review, request);
-            return reviewMapper.toResponse(reviewRepository.save(review));
-        });
+    public ReviewResponse replace(Long id, ReviewUpdateRequest request) {
+        Review review = getReviewOrThrow(id);
+        reviewMapper.updateAll(review, request);
+        Review saved = reviewRepository.save(review);
+        log.info("Replaced review id={}", id);
+        return reviewMapper.toResponse(saved);
     }
 
     @Transactional
-    public boolean delete(Long id) {
-        if (!reviewRepository.existsById(id)) {
-            return false;
-        }
+    public ReviewResponse update(Long id, ReviewPatchRequest request) {
+        Review review = getReviewOrThrow(id);
+        reviewMapper.updatePartial(review, request);
+        Review saved = reviewRepository.save(review);
+        log.info("Updated review id={}", id);
+        return reviewMapper.toResponse(saved);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        getReviewOrThrow(id);
         reviewRepository.deleteById(id);
-        return true;
+        log.info("Deleted review id={}", id);
+    }
+
+    private Review getReviewOrThrow(Long id) {
+        return reviewRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Review", id));
     }
 }

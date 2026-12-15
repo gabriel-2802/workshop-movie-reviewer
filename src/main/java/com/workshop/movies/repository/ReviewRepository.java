@@ -12,6 +12,9 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     List<Review> findByUserId(Long userId);
 
+    /** Derived query across the relation: review.user.username. */
+    boolean existsByIdAndUserUsername(Long id, String username);
+
     List<Review> findByMovieIdAndUserId(Long movieId, Long userId);
 
     /** JPQL uses entity and field names, not table and column names. Null when there are no reviews. */

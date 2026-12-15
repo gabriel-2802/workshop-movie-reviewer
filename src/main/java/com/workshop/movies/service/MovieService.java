@@ -5,6 +5,7 @@ import com.workshop.movies.dto.movie.MoviePatchRequest;
 import com.workshop.movies.dto.movie.MovieRequest;
 import com.workshop.movies.dto.movie.MovieResponse;
 import com.workshop.movies.dto.review.ReviewResponse;
+import com.workshop.movies.exception.ResourceNotFoundException;
 import com.workshop.movies.mapper.MovieMapper;
 import com.workshop.movies.mapper.ReviewMapper;
 import com.workshop.movies.model.Movie;
@@ -17,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 @Slf4j
 @Service
@@ -39,56 +39,54 @@ public class MovieService {
                 .toList();
     }
 
-    public Optional<MovieResponse> findById(Long id) {
-        return movieRepository.findById(id).map(movieMapper::toResponse);
+    public MovieResponse findById(Long id) {
+        return movieMapper.toResponse(getMovieOrThrow(id));
     }
 
     @Transactional
     public MovieResponse create(MovieRequest request) {
         Movie saved = movieRepository.save(movieMapper.toEntity(request));
-        log.debug("Created movie {}", saved.getId());
+        log.info("Created movie id={} title={}", saved.getId(), saved.getTitle());
         return movieMapper.toResponse(saved);
     }
 
     @Transactional
-    public Optional<MovieResponse> replace(Long id, MovieRequest request) {
-        return movieRepository.findById(id).map(movie -> {
-            movieMapper.updateAll(movie, request);
-            return movieMapper.toResponse(movieRepository.save(movie));
-        });
+    public MovieResponse replace(Long id, MovieRequest request) {
+        Movie movie = getMovieOrThrow(id);
+        movieMapper.updateAll(movie, request);
+        Movie saved = movieRepository.save(movie);
+        log.info("Replaced movie id={} title={}", id, saved.getTitle());
+        return movieMapper.toResponse(saved);
     }
 
     @Transactional
-    public Optional<MovieResponse> update(Long id, MoviePatchRequest request) {
-        return movieRepository.findById(id).map(movie -> {
-            movieMapper.updatePartial(movie, request);
-            return movieMapper.toResponse(movieRepository.save(movie));
-        });
+    public MovieResponse update(Long id, MoviePatchRequest request) {
+        Movie movie = getMovieOrThrow(id);
+        movieMapper.updatePartial(movie, request);
+        Movie saved = movieRepository.save(movie);
+        log.info("Updated movie id={}", id);
+        return movieMapper.toResponse(saved);
     }
 
     @Transactional
-    public boolean delete(Long id) {
-        if (!movieRepository.existsById(id)) {
-            return false;
-        }
+    public void delete(Long id) {
+        getMovieOrThrow(id);
         movieRepository.deleteById(id);
-        log.debug("Deleted movie {} and its reviews", id);
-        return true;
+        log.info("Deleted movie id={} (cascade reviews)", id);
     }
 
-    public Optional<List<ReviewResponse>> findReviews(Long id) {
-        if (!movieRepository.existsById(id)) {
-            return Optional.empty();
-        }
-        return Optional.of(reviewRepository.findByMovieId(id).stream().map(reviewMapper::toResponse).toList());
+    public List<ReviewResponse> findReviews(Long id) {
+        getMovieOrThrow(id);
+        return reviewRepository.findByMovieId(id).stream().map(reviewMapper::toResponse).toList();
     }
 
-    /** Empty if the movie doesn't exist; averageGrade is null if it has no reviews. */
-    public Optional<AverageGradeResponse> averageGrade(Long movieId) {
-        if (!movieRepository.existsById(movieId)) {
-            return Optional.empty();
-        }
-        Double average = reviewRepository.findAverageGradeByMovieId(movieId);
-        return Optional.of(new AverageGradeResponse(movieId, average));
+    /** averageGrade is null if the movie has no reviews. */
+    public AverageGradeResponse averageGrade(Long movieId) {
+        getMovieOrThrow(movieId);
+        return new AverageGradeResponse(movieId, reviewRepository.findAverageGradeByMovieId(movieId));
+    }
+
+    private Movie getMovieOrThrow(Long id) {
+        return movieRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Movie", id));
     }
 }
